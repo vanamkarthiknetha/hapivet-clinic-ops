@@ -21,10 +21,15 @@ function scanQueue(): Queue<ScanJobData> {
 
 const keepRecentJobs = { removeOnComplete: 50, removeOnFail: 50 };
 
-/** Producer: adds one scan job right now (used by the "Run scan now" button). */
-export async function enqueueScan(trigger: ScanJobData["trigger"]): Promise<string | undefined> {
+/**
+ * Producer: adds one scan job right now (the "Run scan now" button).
+ * Returns null if a scan is already waiting or running - one is enough, and each costs openFDA calls.
+ */
+export async function enqueueScan(trigger: ScanJobData["trigger"]): Promise<string | null> {
+  const { waiting, active } = await scanQueue().getJobCounts("waiting", "active");
+  if (waiting + active > 0) return null;
   const job = await scanQueue().add("scan", { trigger }, keepRecentJobs);
-  return job.id;
+  return job.id ?? null;
 }
 
 /** The cron: BullMQ adds a scan job on this schedule. Upsert = safe to call on every start. */

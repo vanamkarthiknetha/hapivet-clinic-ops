@@ -1,7 +1,7 @@
 // Pub/sub consumer #2 (the UI is #1): when a background scan finishes with alerts,
 // the agent investigates automatically. Enabled with AUTO_AGENT_ON_ALERT=true.
+// startAgentRun does nothing while another run is in progress, so runs never stack.
 import { subscribe } from "../events/eventBus";
-import { isAgentRunInProgress } from "./agentRunRepository";
 import { startAgentRun } from "./orchestrator";
 
 const ALERT_GOAL =
@@ -9,13 +9,8 @@ const ALERT_GOAL =
 
 export function investigateScanAlerts(): () => Promise<void> {
   return subscribe((event) => {
-    if (event.type !== "scan.completed" || event.alerts === 0) return;
-    startInvestigation().catch(console.error);
+    if (event.type === "scan.completed" && event.alerts > 0) {
+      startAgentRun(ALERT_GOAL).catch(console.error);
+    }
   });
-}
-
-async function startInvestigation(): Promise<void> {
-  // The cron runs every few minutes: never stack runs (duplicate drafts, extra cost).
-  if (await isAgentRunInProgress()) return;
-  await startAgentRun(ALERT_GOAL);
 }

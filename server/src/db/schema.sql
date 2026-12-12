@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS followups (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS followups_pet_id_idx ON followups (pet_id);
+-- At most one pending draft per pet, so re-running the agent never duplicates drafts.
+CREATE UNIQUE INDEX IF NOT EXISTS followups_one_pending_per_pet ON followups (pet_id) WHERE status = 'pending';
 
 -- One row per agent run; steps is the full trace shown in the UI.
 CREATE TABLE IF NOT EXISTS agent_runs (
@@ -36,3 +38,5 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   finished_at  TIMESTAMPTZ
 );
+-- At most one run in progress. The database enforces it, so two clicks can't race past it.
+CREATE UNIQUE INDEX IF NOT EXISTS agent_runs_one_running ON agent_runs ((status)) WHERE status = 'running';

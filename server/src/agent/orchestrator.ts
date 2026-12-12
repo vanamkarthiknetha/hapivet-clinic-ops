@@ -34,9 +34,13 @@ Rules:
 - Write follow-up messages to the owner: short, calm and clear.
 - Finish with a brief summary: what you checked, which pets are affected and why, and which follow-ups you drafted.`;
 
-/** Creates a run and starts it in the background. Progress arrives as agent.* events. */
-export async function startAgentRun(goal: string = DEFAULT_GOAL): Promise<number> {
+/**
+ * Creates a run and starts it in the background; progress arrives as agent.* events.
+ * Returns null when another run is already in progress (only one runs at a time).
+ */
+export async function startAgentRun(goal: string = DEFAULT_GOAL): Promise<number | null> {
   const runId = await createAgentRun(goal);
+  if (runId === null) return null;
   await publish({ type: "agent.started", runId, goal });
   executeRun(runId, goal).catch((error) => console.error(`Agent run ${runId} crashed:`, error));
   return runId;

@@ -3,22 +3,33 @@ import { api } from "../api";
 import { useClinicEvents, useLoader } from "../hooks";
 import type { Followup } from "../types";
 
-/** Human in the loop: the agent only drafts follow-ups; a vet approves or dismisses them. */
+type Decision = "approved" | "dismissed";
+
+/** Human in the loop: the agent only drafts follow-ups; a vet approves or dismisses each one, once. */
 export function FollowupsPanel() {
   const { data: followups, error: loadError, reload } = useLoader(api.listFollowups, []);
   const [decideError, setDecideError] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState<number | null>(null);
   const error = loadError ?? decideError;
 
   useClinicEvents((event) => {
     const draftedOne = event.type === "agent.step" && event.step.kind === "tool_result" && event.step.tool === "create_followup_draft";
-    if (draftedOne || event.type === "agent.finished") void reload();
+    // pets.changed: a deleted pet takes its drafts with it, and renames must show here too.
+    if (draftedOne || event.type === "agent.finished" || event.type === "pets.changed") void reload();
   });
 
-  const decide = (followup: Followup, status: Followup["status"]) =>
-    api.setFollowupStatus(followup.id, status).then(
-      () => (setDecideError(null), reload()),
-      (err: Error) => setDecideError(err.message),
-    );
+  const decide = async (followup: Followup, decision: Decision) => {
+    setDeciding(followup.id);
+    try {
+      await api.decideFollowup(followup.id, decision);
+      setDecideError(null);
+    } catch (err) {
+      setDecideError((err as Error).message);
+    } finally {
+      setDeciding(null);
+      void reload(); // show the server's state either way
+    }
+  };
 
   return (
     <section className="card">
@@ -40,8 +51,10 @@ export function FollowupsPanel() {
             <blockquote>{followup.message}</blockquote>
             {followup.status === "pending" && (
               <div className="form-actions">
-                <button onClick={() => decide(followup, "approved")}>Approve</button>
-                <button className="secondary" onClick={() => decide(followup, "dismissed")}>Dismiss</button>
+                <button disabled={deciding === followup.id} onClick={() => decide(followup, "approved")}>Approve</button>
+                <button disabled={deciding === followup.id} className="secondary" onClick={() => decide(followup, "dismissed")}>
+                  Dismiss
+                </button>
               </div>
             )}
           </li>

@@ -21,20 +21,26 @@ export type ClinicEvent =
 /** Every published event gets a timestamp. */
 export type PublishedEvent = ClinicEvent & { at: string };
 
+const PUBLISH_TIMEOUT_MS = 2000;
 let publisher: Redis | undefined;
 
 /**
  * Best effort: events are live notifications, not the source of truth (that is Postgres),
- * so a Redis problem is logged instead of failing the operation that published.
+ * so a Redis problem is logged - after at most PUBLISH_TIMEOUT_MS - instead of failing
+ * or stalling the operation that published.
  */
 export async function publish(event: ClinicEvent): Promise<void> {
   publisher ??= createRedis();
   const message: PublishedEvent = { ...event, at: new Date().toISOString() };
   try {
-    await publisher.publish(EVENTS_CHANNEL, JSON.stringify(message));
+    await Promise.race([publisher.publish(EVENTS_CHANNEL, JSON.stringify(message)), rejectAfter(PUBLISH_TIMEOUT_MS)]);
   } catch (error) {
     console.error(`Could not publish ${event.type}: ${errorMessage(error)}`);
   }
+}
+
+function rejectAfter(ms: number): Promise<never> {
+  return new Promise((_, reject) => setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms).unref());
 }
 
 /**
@@ -45,7 +51,13 @@ export async function publish(event: ClinicEvent): Promise<void> {
 export function subscribe(handler: (event: PublishedEvent) => void): () => Promise<void> {
   const subscriber = createRedis();
   subscriber.subscribe(EVENTS_CHANNEL).catch((error) => console.error(`Could not subscribe: ${errorMessage(error)}`));
-  subscriber.on("message", (_channel, message) => handler(JSON.parse(message) as PublishedEvent));
+  subscriber.on("message", (_channel, message) => {
+    try {
+      handler(JSON.parse(message) as PublishedEvent);
+    } catch (error) {
+      console.error(`Ignored a malformed event: ${errorMessage(error)}`); // never let one bad message crash the process
+    }
+  });
   return async () => {
     await subscriber.quit();
   };

@@ -25,9 +25,12 @@ export async function createPet(input: PetInput): Promise<Pet> {
 
 export async function updatePet(id: number, input: PetInput): Promise<Pet | null> {
   const { rows } = await pool.query<Pet>(
+    // A different medication makes the previous scan result meaningless, so it is cleared.
     `UPDATE pets
-        SET name = $2, species = $3, breed = $4, owner_name = $5, owner_phone = $6,
-            food_brand = $7, medication = $8, updated_at = now()
+        SET name = $2, species = $3, breed = $4, owner_name = $5, owner_phone = $6, food_brand = $7,
+            adverse_event_reports = CASE WHEN medication IS DISTINCT FROM $8 THEN NULL ELSE adverse_event_reports END,
+            last_scanned_at       = CASE WHEN medication IS DISTINCT FROM $8 THEN NULL ELSE last_scanned_at END,
+            medication = $8, updated_at = now()
       WHERE id = $1
       RETURNING *`,
     [id, input.name, input.species, input.breed, input.owner_name, input.owner_phone, input.food_brand, input.medication],
@@ -55,10 +58,13 @@ export async function findPets(filters: PetFilters): Promise<Pet[]> {
   return rows;
 }
 
-/** Stores the result of the background safety scan for one pet. */
-export async function recordScanResult(id: number, adverseEventReports: number): Promise<void> {
+/**
+ * Stores the safety-scan result for one pet (null = openFDA has no matching reports).
+ * Only if the medication is still the one that was scanned: the pet may have been edited mid-scan.
+ */
+export async function recordScanResult(id: number, scannedMedication: string, adverseEventReports: number | null): Promise<void> {
   await pool.query(
-    "UPDATE pets SET adverse_event_reports = $2, last_scanned_at = now() WHERE id = $1",
-    [id, adverseEventReports],
+    "UPDATE pets SET adverse_event_reports = $3, last_scanned_at = now() WHERE id = $1 AND medication = $2",
+    [id, scannedMedication, adverseEventReports],
   );
 }

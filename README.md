@@ -43,7 +43,7 @@ cd web && npm install && npm run dev             # UI on :5173
 ## Demo script
 
 1. **CRUD**: add, edit and delete a pet in *Patients*.
-2. **Cron + pub/sub**: click **Run scan now** (or wait for the 2-minute cron). The feed and progress bar update live as the worker checks each pet's medication against openFDA. Pets above `ALERT_THRESHOLD` raise alerts, and the *FDA reports* column fills in.
+2. **Cron + pub/sub**: click **Run scan now** (or wait for the 10-minute cron). The feed and progress bar update live as the worker checks each pet's medication against openFDA. Pets above `ALERT_THRESHOLD` raise alerts, and the *FDA reports* column fills in.
 3. **Agent**: click **Run agent**. The trace shows each tool call with its type:
    - `SCRAPER`: `scrape_fda_recalls` reads fda.gov's recall table (it currently includes *OC Raw* freeze-dried chicken hearts).
    - `MCP`: `find_pets` / `list_pets` look up our patients through the clinic MCP server.
@@ -90,7 +90,8 @@ flowchart LR
 | `LLM_MODEL` | `gemini-2.5-flash` / `gpt-4.1-mini` / `claude-opus-5-5` | Model used by the orchestrator |
 | `DATABASE_URL` | Docker Postgres | Any Postgres, e.g. Neon (`?sslmode=require`) |
 | `REDIS_URL` | Docker Redis | Any Redis, e.g. Upstash (`rediss://`) |
-| `SCAN_CRON` | `*/2 * * * *` | How often the scan is queued |
+| `SCAN_CRON` | `*/10 * * * *` | How often the scan is queued (stays within openFDA's keyless quota) |
+| `OPENFDA_API_KEY` | (none) | Optional free key; raises openFDA's limit from 1,000 to 120,000 requests/day |
 | `ALERT_THRESHOLD` | `30000` | openFDA report count that raises an alert |
 | `AUTO_AGENT_ON_ALERT` | `false` | Start the agent automatically after a scan with alerts |
 
@@ -120,6 +121,14 @@ The repo is set up so a coding agent can work on it safely:
 - `.claude/agents/code-reviewer.md`: a review subagent that checks changes against the conventions.
 - `.claude/settings.json`: pre-approved safe commands; `.env` is never read.
 - `.mcp.json`: Claude Code connects to the same clinic MCP server the app's agent uses (with the stack running).
+
+## Safeguards
+
+- **One agent run at a time** and **one pending draft per pet**. Both are enforced by unique indexes in Postgres, so double clicks or the auto-trigger can't race past them (409 / the existing draft is returned).
+- **A vet decides once**: only pending drafts can be approved or dismissed (409 otherwise).
+- **No stale safety data**: changing a pet's medication clears its scan result, and a scan never writes a count onto a pet whose medication changed mid-scan. An unknown ingredient shows "no data", not "0 reports".
+- **Only one queued manual scan**; the button is disabled while scanning.
+- **Resilient live updates**: event publishing is best-effort with a 2 s timeout, Redis errors never crash a process, and the browser reconnects its event stream on its own.
 
 ## Trade-offs and next steps
 

@@ -1,10 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { IdSchema } from "../lib/validation";
+import { IdSchema, text } from "../lib/validation";
 import { getAgentRun, listAgentRuns } from "./agentRunRepository";
 import { DEFAULT_GOAL, startAgentRun } from "./orchestrator";
 
-const StartRunBody = z.object({ goal: z.string().trim().min(5).max(2000).optional() }).optional();
+const StartRunBody = z.object({ goal: text(2000).min(5).optional() }).optional();
 
 export async function agentRoutes(app: FastifyInstance) {
   app.get("/api/agent/default-goal", async () => ({ goal: DEFAULT_GOAL }));
@@ -19,6 +19,7 @@ export async function agentRoutes(app: FastifyInstance) {
   // Starts a run and returns immediately; the trace streams over /api/events.
   app.post("/api/agent/runs", async (request, reply) => {
     const runId = await startAgentRun(StartRunBody.parse(request.body)?.goal);
+    if (runId === null) return reply.status(409).send({ error: "An agent run is already in progress" });
     return reply.status(202).send({ runId });
   });
 }

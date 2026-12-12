@@ -17,6 +17,12 @@ export const adverseEventsApiTool = defineTool({
       countAdverseEvents(active_ingredient, species),
       topReactions(active_ingredient, species),
     ]);
-    return { active_ingredient, species: species ?? "all", total_reports: totalReports, top_reactions: reactions };
+    return {
+      active_ingredient,
+      species: species ?? "all",
+      total_reports: totalReports,
+      top_reactions: reactions,
+      note: totalReports === null ? "No matching reports in openFDA - the active ingredient may be misspelled." : undefined,
+    };
   },
 });

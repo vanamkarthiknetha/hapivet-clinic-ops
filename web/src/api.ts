@@ -22,11 +22,12 @@ export const api = {
   deletePet: (id: number) => request<void>(`/pets/${id}`, send("DELETE")),
 
   listFollowups: () => request<Followup[]>("/followups"),
-  setFollowupStatus: (id: number, status: Followup["status"]) => request(`/followups/${id}`, send("PATCH", { status })),
+  decideFollowup: (id: number, status: "approved" | "dismissed") => request(`/followups/${id}`, send("PATCH", { status })),
 
   runScanNow: () => request<{ jobId: string }>("/jobs/scan", send("POST")),
 
   defaultGoal: () => request<{ goal: string }>("/agent/default-goal"),
   startAgentRun: (goal: string) => request<{ runId: number }>("/agent/runs", send("POST", { goal })),
+  listAgentRuns: () => request<Omit<AgentRun, "steps">[]>("/agent/runs"),
   getAgentRun: (id: number) => request<AgentRun>(`/agent/runs/${id}`),
 };

@@ -14,6 +14,11 @@ export function AgentPanel() {
 
   useEffect(() => {
     api.defaultGoal().then(({ goal }) => setGoal(goal), () => {});
+    // After a page reload, pick up a run that is still in progress.
+    api
+      .listAgentRuns()
+      .then(([latest]) => (latest?.status === "running" ? api.getAgentRun(latest.id) : null))
+      .then((running) => running && setRun((current) => current ?? running), () => {});
   }, []);
 
   // Functional updates: several events can arrive between renders, none may be lost.

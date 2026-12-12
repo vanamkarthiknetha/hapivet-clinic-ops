@@ -5,13 +5,21 @@ import type { ClinicEvent } from "./types";
 
 type Listener = (event: ClinicEvent) => void;
 const listeners = new Set<Listener>();
+const RECONNECT_DELAY_MS = 3000;
 let eventSource: EventSource | undefined;
 
 function connectEvents(): EventSource {
-  const source = new EventSource("/api/events"); // reconnects automatically if the server restarts
+  const source = new EventSource("/api/events");
   source.onmessage = (message) => {
     const event = JSON.parse(message.data) as ClinicEvent;
     listeners.forEach((listener) => listener(event));
+  };
+  // The browser retries on its own only after network errors. If the dev proxy answers
+  // with an error status (e.g. 502 while the API restarts) it gives up, so we reconnect.
+  source.onerror = () => {
+    if (source.readyState === EventSource.CLOSED) {
+      setTimeout(() => (eventSource = connectEvents()), RECONNECT_DELAY_MS);
+    }
   };
   return source;
 }
@@ -35,15 +43,17 @@ export function useClinicEvents(onEvent: Listener): void {
 export function useLoader<T>(load: () => Promise<T>, initial: T) {
   const [data, setData] = useState<T>(initial);
   const [error, setError] = useState<string | null>(null);
+  const latestRequest = useRef(0);
 
-  const reload = useCallback(
-    () =>
-      load().then(
-        (result) => (setData(result), setError(null)),
-        (err: Error) => setError(err.message),
-      ),
-    [load],
-  );
+  const reload = useCallback(() => {
+    // Reloads can overlap (one per live event); only the newest response may update state.
+    const request = ++latestRequest.current;
+    const isLatest = () => request === latestRequest.current;
+    return load().then(
+      (result) => isLatest() && (setData(result), setError(null)),
+      (err: Error) => isLatest() && setError(err.message),
+    );
+  }, [load]);
   useEffect(() => void reload(), [reload]);
 
   return { data, error, reload };

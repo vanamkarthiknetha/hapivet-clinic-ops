@@ -7,7 +7,7 @@ type ToolDefinition = Anthropic.Beta.Messages.BetaTool;
 
 /** Claude via the Anthropic Messages API. */
 export function createAnthropicSession({ apiKey, model, system, goal, tools }: SessionOptions): LlmSession {
-  const client = new Anthropic({ apiKey });
+  const client = new Anthropic({ apiKey, timeout: 300_000 }); // a hung call must not leave the run "running" for long
   const toolDefinitions = tools as ToolDefinition[];
   const messages: MessageParam[] = [{ role: "user", content: goal }];
 

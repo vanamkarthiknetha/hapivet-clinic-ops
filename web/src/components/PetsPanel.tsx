@@ -15,15 +15,18 @@ export function PetsPanel() {
     if (event.type === "pets.changed" || event.type === "scan.progress") void reload();
   });
 
+  // Reload after each write too: the live event is a bonus, not something correctness depends on.
   const save = async (input: PetInput) => {
     if (editing === "new") await api.createPet(input);
     else if (editing) await api.updatePet(editing.id, input);
     setEditing(null);
+    void reload();
   };
 
   const remove = async (pet: Pet) => {
     if (!confirm(`Delete ${pet.name}?`)) return;
     await api.deletePet(pet.id).then(() => setDeleteError(null), (err: Error) => setDeleteError(err.message));
+    void reload();
   };
 
   return (
@@ -67,7 +70,13 @@ export function PetsPanel() {
               </td>
               <td>{pet.food_brand ?? "-"}</td>
               <td>{pet.medication ?? "-"}</td>
-              <td>{pet.adverse_event_reports?.toLocaleString() ?? <span className="muted">not scanned</span>}</td>
+              <td>
+                {pet.last_scanned_at === null ? (
+                  <span className="muted">not scanned</span>
+                ) : (
+                  pet.adverse_event_reports?.toLocaleString() ?? <span className="muted" title="Check the spelling of the active ingredient">no data</span>
+                )}
+              </td>
               <td className="actions">
                 <button className="link" onClick={() => setEditing(pet)}>Edit</button>
                 <button className="link danger" onClick={() => remove(pet)}>Delete</button>

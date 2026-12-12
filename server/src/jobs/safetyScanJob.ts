@@ -23,7 +23,7 @@ export async function runSafetyScan(job: Job<ScanJobData>): Promise<{ scanned: n
     let error: string | undefined;
     try {
       reports = await countAdverseEvents(medication, pet.species);
-      await recordScanResult(pet.id, reports);
+      await recordScanResult(pet.id, medication, reports);
     } catch (err) {
       error = errorMessage(err); // one failing pet must not stop the scan
     }

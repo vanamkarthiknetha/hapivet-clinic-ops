@@ -12,7 +12,7 @@ export function createOpenAiCompatibleSession(
   { apiKey, model, system, goal, tools }: SessionOptions,
   baseURL?: string,
 ): LlmSession {
-  const client = new OpenAI({ apiKey, baseURL });
+  const client = new OpenAI({ apiKey, baseURL, timeout: 120_000 }); // a hung call must not leave the run "running" for long
   const toolDefinitions: ToolDefinition[] = tools.map((tool) => ({
     type: "function",
     function: { name: tool.name, description: tool.description, parameters: portableSchema(tool.input_schema) },

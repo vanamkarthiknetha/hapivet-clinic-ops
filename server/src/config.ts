@@ -21,8 +21,10 @@ const EnvSchema = z.object({
   LLM_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["anthropic", "openai", "gemini"]).optional()),
   LLM_MODEL: z.preprocess(emptyToUndefined, z.string().optional()),
 
-  // Cron pattern for the background safety scan (default: every 2 minutes).
-  SCAN_CRON: z.preprocess(emptyToUndefined, z.string().default("*/2 * * * *")),
+  // Optional free key: raises openFDA's limit from 1,000 to 120,000 requests/day.
+  OPENFDA_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  // Cron pattern for the background safety scan (default: every 10 minutes, within openFDA's keyless quota).
+  SCAN_CRON: z.preprocess(emptyToUndefined, z.string().default("*/10 * * * *")),
   // Pause between pets so the long-running job is visible in the UI (and polite to openFDA).
   SCAN_STEP_DELAY_MS: z.coerce.number().default(1500),
   // A medication with at least this many openFDA adverse-event reports raises an alert.

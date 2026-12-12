@@ -22,12 +22,13 @@ export function ScanPanel() {
 
   const runNow = () => api.runScanNow().then(() => setError(null), (err: Error) => setError(err.message));
   const percent = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
+  const scanning = progress !== null && progress.done < progress.total;
 
   return (
     <section className="card">
       <header className="card-header">
         <h2>Background safety scan</h2>
-        <button onClick={runNow}>Run scan now</button>
+        <button onClick={runNow} disabled={scanning}>{scanning ? "Scanning..." : "Run scan now"}</button>
       </header>
       <p className="muted">
         A cron job queues a scan every few minutes. The worker checks each pet's medication against openFDA and
@@ -56,9 +57,9 @@ function describe(event: ScanEvent): string {
     case "scan.started":
       return `Scan #${event.jobId} started (${event.trigger}) - ${event.total} pets on medication`;
     case "scan.progress":
-      return event.error
-        ? `${event.petName}: ${event.medication} - lookup failed (${event.error})`
-        : `${event.petName}: ${event.medication} - ${event.reports?.toLocaleString()} adverse-event reports`;
+      if (event.error) return `${event.petName}: ${event.medication} - lookup failed (${event.error})`;
+      if (event.reports === null) return `${event.petName}: ${event.medication} - no openFDA reports found (check the spelling)`;
+      return `${event.petName}: ${event.medication} - ${event.reports.toLocaleString()} adverse-event reports`;
     case "scan.alert":
       return `ALERT ${event.petName}: ${event.medication} has ${event.reports.toLocaleString()} reports`;
     case "scan.completed":

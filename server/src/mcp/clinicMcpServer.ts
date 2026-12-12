@@ -46,7 +46,11 @@ server.registerTool(
     const pet = await getPet(pet_id);
     if (!pet) return asError(`No pet with id ${pet_id}`);
     const followup = await createFollowup(pet_id, reason, message);
-    return asJson({ followup_id: followup.id, pet: pet.name, status: "pending vet approval" });
+    return asJson({
+      followup_id: followup.id,
+      pet: pet.name,
+      status: followup.created ? "pending vet approval" : "not created - this pet already has a draft awaiting vet review",
+    });
   },
 );
 

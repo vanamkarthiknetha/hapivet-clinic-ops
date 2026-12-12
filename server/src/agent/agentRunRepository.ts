@@ -20,9 +20,13 @@ export type AgentRun = {
   finished_at: string | null;
 };
 
-export async function createAgentRun(goal: string): Promise<number> {
-  const { rows } = await pool.query<{ id: number }>("INSERT INTO agent_runs (goal) VALUES ($1) RETURNING id", [goal]);
-  return rows[0].id;
+/** Returns null when another run is already in progress (unique index agent_runs_one_running). */
+export async function createAgentRun(goal: string): Promise<number | null> {
+  const { rows } = await pool.query<{ id: number }>(
+    "INSERT INTO agent_runs (goal) VALUES ($1) ON CONFLICT DO NOTHING RETURNING id",
+    [goal],
+  );
+  return rows[0]?.id ?? null;
 }
 
 export async function appendAgentStep(runId: number, step: AgentStep): Promise<void> {
@@ -31,11 +35,6 @@ export async function appendAgentStep(runId: number, step: AgentStep): Promise<v
 
 export async function finishAgentRun(runId: number, status: "completed" | "failed", summary: string): Promise<void> {
   await pool.query("UPDATE agent_runs SET status = $2, summary = $3, finished_at = now() WHERE id = $1", [runId, status, summary]);
-}
-
-export async function isAgentRunInProgress(): Promise<boolean> {
-  const { rows } = await pool.query("SELECT 1 FROM agent_runs WHERE status = 'running' LIMIT 1");
-  return rows.length > 0;
 }
 
 /** Runs live in the API process; if it stopped mid-run, those runs can never finish. */
