@@ -1,0 +1,84 @@
+# One command runs everything:   docker compose up --build
+# Live code sync while developing: docker compose up --build --watch
+#
+# Settings come from .env (copy .env.example). Everything has a working default,
+# except an LLM API key (Gemini, OpenAI or Anthropic), which only the agent needs.
+
+x-server-env: &server-env
+  DATABASE_URL: ${DATABASE_URL:-postgres://clinic:clinic@postgres:5432/clinic}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  LLM_PROVIDER: ${LLM_PROVIDER:-}
+  LLM_MODEL: ${LLM_MODEL:-}
+  SCAN_CRON: ${SCAN_CRON:-}
+  ALERT_THRESHOLD: ${ALERT_THRESHOLD:-30000}
+  AUTO_AGENT_ON_ALERT: ${AUTO_AGENT_ON_ALERT:-false}
+
+x-server-watch: &server-watch
+  watch:
+    - { action: sync+restart, path: ./server/src, target: /app/src }
+    - { action: rebuild, path: ./server/package.json }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: clinic
+      POSTGRES_DB: clinic
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      # -h 127.0.0.1: during first-time init Postgres only listens on its unix socket - TCP means really ready.
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  # REST API + SSE. Also spawns the clinic MCP server for the agent.
+  server:
+    build: ./server
+    environment: *server-env
+    ports: ["4000:4000"]
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      # The API only listens after the schema is applied, so healthy = tables exist.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      retries: 30
+    develop: *server-watch
+
+  # Background worker: cron schedule + queue consumer. Same image, different entry point.
+  worker:
+    build: ./server
+    command: ["npm", "run", "start:worker"]
+    environment: *server-env
+    restart: unless-stopped
+    depends_on:
+      server: { condition: service_healthy }
+    develop: *server-watch
+
+  web:
+    build: ./web
+    environment:
+      API_URL: http://server:4000
+    ports: ["5173:5173"]
+    depends_on:
+      server: { condition: service_healthy }
+    develop:
+      watch:
+        - { action: sync, path: ./web/src, target: /app/src }
+        - { action: rebuild, path: ./web/package.json }
+
+volumes:
+  postgres-data:

@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm test:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx vitest:*)",
+      "Bash(curl -s http://localhost:4000/api/:*)",
+      "mcp__clinic__list_pets",
+      "mcp__clinic__find_pets"
+    ],
+    "deny": ["Read(./.env)"]
+  },
+  "enabledMcpjsonServers": ["clinic"]
+}

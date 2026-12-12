@@ -1,0 +1,81 @@
+:root {
+  --bg: #f5f7f6;
+  --card: #ffffff;
+  --text: #1d2a26;
+  --muted: #6b7a75;
+  --border: #e2e8e5;
+  --primary: #0f766e;
+  --danger: #b42318;
+  --warn-bg: #fff4e5;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2 { margin: 0; }
+h2 { font-size: 1.05rem; }
+
+.app-header { padding: 20px 28px; background: var(--primary); color: #fff; }
+.app-header p { margin: 4px 0 0; opacity: 0.85; font-size: 0.9rem; }
+
+.layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; padding: 20px 28px; }
+.column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+
+.muted { color: var(--muted); font-size: 0.85rem; }
+.error { color: var(--danger); }
+
+button {
+  background: var(--primary); color: #fff; border: 0; border-radius: 6px;
+  padding: 7px 14px; font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+button.secondary { background: #e7eeeb; color: var(--text); }
+button.link { background: none; color: var(--primary); padding: 2px 6px; }
+button.link.danger { color: var(--danger); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+td.actions { white-space: nowrap; text-align: right; }
+
+.pet-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; padding: 12px; margin-bottom: 12px; background: var(--bg); border-radius: 8px; }
+.pet-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+input, select, textarea { font: inherit; font-size: 0.9rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+textarea { width: 100%; resize: vertical; }
+.form-actions { display: flex; gap: 8px; grid-column: 1 / -1; }
+
+.progress { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.progress-bar { height: 100%; background: var(--primary); transition: width 0.4s; }
+
+.feed, .trace, .followups { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.feed { max-height: 320px; overflow-y: auto; }
+.feed time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.feed .alert { background: var(--warn-bg); border-radius: 4px; padding: 2px 4px; }
+.trace .message { white-space: pre-wrap; }
+.trace pre { white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; font-size: 0.78rem; }
+code { font-size: 0.8rem; word-break: break-word; }
+
+.badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; }
+.badge.scraper { background: #e0f2fe; color: #075985; }
+.badge.api { background: #fef3c7; color: #92400e; }
+.badge.mcp { background: #ede9fe; color: #5b21b6; }
+
+.status { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+.status.running, .status.pending { color: #b45309; }
+.status.completed, .status.approved { color: var(--primary); }
+.status.failed, .status.dismissed { color: var(--muted); }
+
+.summary { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #ecfdf5; white-space: pre-wrap; }
+.summary.failed { background: #fef2f2; }
+.summary p { margin: 4px 0 0; }
+
+.followups li { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.followups li.dismissed { opacity: 0.55; }
+.followups p { margin: 4px 0; }
+blockquote { margin: 6px 0 8px; padding: 6px 10px; border-left: 3px solid var(--primary); background: var(--bg); }
