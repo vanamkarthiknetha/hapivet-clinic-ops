@@ -52,7 +52,7 @@ export type ClinicEvent = { at: string } & (
   | { type: "scan.started"; jobId: string; trigger: string; total: number }
   | { type: "scan.progress"; jobId: string; done: number; total: number; petId: number; petName: string; medication: string; reports: number | null; error?: string }
   | { type: "scan.alert"; jobId: string; petId: number; petName: string; medication: string; reports: number }
-  | { type: "scan.completed"; jobId: string; scanned: number; alerts: number }
+  | { type: "scan.completed"; jobId: string; scanned: number; alerts: number; newAlerts: string[] }
   | { type: "scan.failed"; jobId: string; error: string }
   | { type: "agent.started"; runId: number; goal: string }
   | { type: "agent.step"; runId: number; step: AgentStep }

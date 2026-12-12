@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ApiError } from "../api";
 import type { PetInput, Species } from "../types";
 
 const EMPTY_PET: PetInput = {
@@ -11,13 +12,41 @@ const EMPTY_PET: PetInput = {
   medication: null,
 };
 
-const TEXT_FIELDS: { key: Exclude<keyof PetInput, "species">; label: string; required?: boolean }[] = [
-  { key: "name", label: "Name", required: true },
-  { key: "breed", label: "Breed" },
-  { key: "owner_name", label: "Owner", required: true },
-  { key: "owner_phone", label: "Owner phone" },
-  { key: "food_brand", label: "Food brand (matched against recalls)" },
-  { key: "medication", label: "Medication (active ingredient, e.g. carprofen)" },
+type Field = {
+  key: keyof PetInput;
+  label: string;
+  required?: boolean;
+  placeholder?: string;
+  hint?: string;
+  options?: Species[];
+  type?: "tel";
+  maxLength?: number;
+};
+
+// The form is grouped the way a receptionist thinks about a patient.
+const SECTIONS: { title: string; fields: Field[] }[] = [
+  {
+    title: "Patient",
+    fields: [
+      { key: "name", label: "Name", required: true, placeholder: "e.g. Bruno", maxLength: 80 },
+      { key: "species", label: "Species", options: ["Dog", "Cat", "Other"] },
+      { key: "breed", label: "Breed", placeholder: "e.g. Labrador Retriever", maxLength: 80 },
+    ],
+  },
+  {
+    title: "Owner",
+    fields: [
+      { key: "owner_name", label: "Owner name", required: true, placeholder: "e.g. Anita Sharma", maxLength: 120 },
+      { key: "owner_phone", label: "Phone", placeholder: "e.g. +1 555 010 1234", hint: "7 to 15 digits.", type: "tel", maxLength: 30 },
+    ],
+  },
+  {
+    title: "Diet & medication",
+    fields: [
+      { key: "food_brand", label: "Food brand", placeholder: "e.g. Purina Pro Plan", maxLength: 120, hint: "Matched against FDA pet-food recalls." },
+      { key: "medication", label: "Medication", placeholder: "e.g. carprofen", maxLength: 120, hint: "Active ingredient. Checked against FDA side-effect reports." },
+    ],
+  },
 ];
 
 type Props = { initial?: PetInput; onSave: (pet: PetInput) => Promise<void>; onCancel: () => void };
@@ -25,15 +54,23 @@ type Props = { initial?: PetInput; onSave: (pet: PetInput) => Promise<void>; onC
 export function PetForm({ initial = EMPTY_PET, onSave, onCancel }: Props) {
   const [pet, setPet] = useState<PetInput>(initial);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const set = (key: keyof PetInput, value: string) => {
+    setPet((current) => ({ ...current, [key]: value }));
+    setFieldErrors(({ [key]: _fixed, ...rest }) => rest); // editing a field clears its message
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
+    setError(null);
     try {
-      await onSave(pet); // the server validates and trims; we show its message on failure
+      await onSave(pet); // the server owns the rules; its messages appear next to their fields
     } catch (err) {
-      setError((err as Error).message);
+      const byField = err instanceof ApiError ? err.fieldErrors : {};
+      setFieldErrors(byField);
+      setError(Object.keys(byField).length > 0 ? "Please fix the highlighted fields." : (err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -41,25 +78,43 @@ export function PetForm({ initial = EMPTY_PET, onSave, onCancel }: Props) {
 
   return (
     <form className="pet-form" onSubmit={submit}>
-      <label>
-        Species
-        <select value={pet.species} onChange={(e) => setPet({ ...pet, species: e.target.value as Species })}>
-          <option>Dog</option>
-          <option>Cat</option>
-          <option>Other</option>
-        </select>
-      </label>
-      {TEXT_FIELDS.map(({ key, label, required }) => (
-        <label key={key}>
-          {label}
-          <input required={required} value={pet[key] ?? ""} onChange={(e) => setPet({ ...pet, [key]: e.target.value })} />
-        </label>
+      {SECTIONS.map((section) => (
+        <fieldset key={section.title}>
+          <legend>{section.title}</legend>
+          <div className="fields">
+            {section.fields.map(({ key, label, required, placeholder, hint, options, type, maxLength }) => (
+              <label key={key} className={fieldErrors[key] ? "invalid" : ""}>
+                <span>
+                  {label}
+                  {required && <span className="required"> *</span>}
+                </span>
+                {options ? (
+                  <select value={pet[key] ?? ""} onChange={(e) => set(key, e.target.value)}>
+                    {options.map((option) => <option key={option}>{option}</option>)}
+                  </select>
+                ) : (
+                  <input
+                    required={required}
+                    type={type}
+                    inputMode={type}
+                    maxLength={maxLength}
+                    placeholder={placeholder}
+                    aria-invalid={Boolean(fieldErrors[key])}
+                    value={pet[key] ?? ""}
+                    onChange={(e) => set(key, e.target.value)}
+                  />
+                )}
+                {fieldErrors[key] ? <small className="field-error">{fieldErrors[key]}</small> : hint && <small>{hint}</small>}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       ))}
       {error && <p className="error">{error}</p>}
-      <div className="form-actions">
-        <button type="submit" disabled={saving}>{saving ? "Saving..." : "Save"}</button>
+      <footer className="modal-footer">
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
-      </div>
+        <button type="submit" disabled={saving}>{saving ? "Saving..." : "Save patient"}</button>
+      </footer>
     </form>
   );
 }

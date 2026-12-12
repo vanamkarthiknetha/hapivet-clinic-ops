@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "clinic": {
-      "command": "docker",
-      "args": ["compose", "exec", "-T", "server", "node", "--import", "tsx", "src/mcp/clinicMcpServer.ts"]
+      "command": "node",
+      "args": ["server/node_modules/tsx/dist/cli.mjs", "server/src/mcp/clinicMcpServer.ts"]
     }
   }
 }

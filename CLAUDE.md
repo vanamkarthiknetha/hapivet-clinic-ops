@@ -20,25 +20,28 @@ server/src/
   agent/llm/                  LlmSession interface + adapters (anthropic, openai-compatible = OpenAI & Gemini)
   mcp/clinicMcpServer.ts      MCP server (stdio) exposing clinic DB tools
   settings/                   GET /api/settings: alert level + schedule, so the UI can explain itself
-web/src/                      React + Vite; api.ts (fetch), hooks.ts (shared SSE + loader), useClinicData.ts (shared data),
-                              presentation.ts (all user-facing wording), components/ (one panel per file)
+web/src/                      React + Vite; api.ts (fetch), hooks.ts (shared SSE + loader), useClinicData / useSafetyCheck /
+                              useAssistant (shared + live state), presentation.ts (all user-facing wording), components/ (one tab or card per file)
 ```
 
 ## Commands
 
 - Run everything: `docker compose up --build` (add `--watch` to sync code edits). UI at http://localhost:5173, API at :4000.
+- Without Docker (cloud DB + Redis): `npm start` and `npm run start:worker` in `server/`, `npm run dev` in `web/`. `tsx` doesn't watch: restart after server edits.
 - Server checks: `cd server && npm run typecheck && npm test`
 - Web checks: `cd web && npm run typecheck`
 - Reset the database: `docker compose down -v`
 
 ## Conventions
 
-- Keep code small, readable and reusable. One responsibility per file. Reuse existing helpers (`errorMessage`, `defineTool`, `useLoader`, `useClinicEvents`, `publish`) instead of re-implementing them.
+- Keep code small, readable and reusable. One responsibility per file. Reuse existing helpers (`errorMessage`, `defineTool`, `publish`, the field rules in `lib/validation.ts`; in the web: `useLoader`, `useClinicEvents`, `useOnReconnect`, `usePagination`, `TabHeader`, `Modal`, `ApiError`) instead of re-implementing them.
 - SQL lives only in `*Repository.ts` files, always with parameters (`$1`), never string-built.
-- Validate every external input with zod: request bodies and params, tool inputs, env vars. `ZodError` becomes a 400 in `server.ts`.
+- Validate every external input with zod: request bodies and params, tool inputs, env vars. `ZodError` becomes a 400 in `server.ts`, and the UI shows each issue under its field, so the server schema is the only place rules live. Write messages for clinic staff, with an example.
 - New event types: add them to `ClinicEvent` in `server/src/events/eventBus.ts` **and** mirror them in `web/src/types.ts`.
 - Agent tools: local tools use `defineTool` (one zod schema = description + validation); clinic-data tools go in the MCP server.
 - The orchestrator only knows `LlmSession`; provider-specific code stays in `agent/llm/`. A new provider = one adapter + one entry in `createLlmSession.ts`.
+- The UI is for clinic staff, not engineers: user-facing wording lives in `web/src/presentation.ts`; technical detail goes behind a toggle (see "Show technical details").
+- Expensive reactions (the LLM agent) run only on *new* findings, never on every scheduled run.
 - Comments explain *why*, not what.
 
 ## Gotchas

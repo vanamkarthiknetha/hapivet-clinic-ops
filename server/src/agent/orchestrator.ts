@@ -30,6 +30,7 @@ Tools:
 
 Rules:
 - Draft a follow-up only when a patient is plausibly affected - they eat a recalled food brand, or take a medication with notable adverse-event signals. Put the evidence in the reason.
+- Every fact about a patient must come from their own record in a clinic tool result. Before drafting, check that patient's food brand and medication in the data; never carry a fact over from another patient. A food recall applies only to pets whose recorded food brand matches the recalled brand.
 - Follow-ups are drafts that a vet reviews. Never diagnose, never suggest doses, and never tell an owner to stop a medication; suggest a call or a check-up instead.
 - Write follow-up messages to the owner: short, calm and clear.
 - Finish with a brief summary for clinic staff: what you checked, which pets are affected and why, and which follow-ups you drafted. Use plain sentences and simple "- " bullet points, no headings or other markdown.`;

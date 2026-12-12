@@ -71,7 +71,12 @@ export function describeScanEvent(event: ScanEvent, threshold: number): Line | n
       };
     case "scan.completed":
       return event.alerts > 0
-        ? { text: `Done: ${plural(event.scanned, "patient")} checked, ${event.alerts} need${event.alerts === 1 ? "s" : ""} attention`, tone: "warn" }
+        ? {
+            text: `Done: ${plural(event.scanned, "patient")} checked, ${event.alerts} need${event.alerts === 1 ? "s" : ""} attention${
+              event.newAlerts.length > 0 ? ` (new: ${event.newAlerts.join(", ")})` : ""
+            }`,
+            tone: "warn",
+          }
         : { text: `Done: ${plural(event.scanned, "patient")} checked, all clear`, tone: "ok" };
     case "scan.failed":
       return { text: `The safety check failed: ${event.error}`, tone: "error" };
@@ -128,5 +133,8 @@ export function timeAgo(iso: string, now: number): string {
   const hours = Math.round(minutes / 60);
   return hours < 24 ? `${hours} h ago` : new Date(iso).toLocaleDateString();
 }
+
+const SPECIES_ICONS: Record<string, string> = { Dog: "🐶", Cat: "🐱" };
+export const speciesIcon = (species: string) => SPECIES_ICONS[species] ?? "🐾";
 
 export const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;

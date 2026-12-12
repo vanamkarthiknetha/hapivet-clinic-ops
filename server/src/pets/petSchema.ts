@@ -1,18 +1,15 @@
 import { z } from "zod";
-import { text } from "../lib/validation";
-
-// Optional free-text field: stores "" as NULL.
-const optionalText = (max: number) => text(max).nullish().transform((value) => (value ? value : null));
+import { optional, personName, phone, words } from "../lib/validation";
 
 /** What a client may send when creating or updating a pet. */
 export const PetInputSchema = z.object({
-  name: text(80).min(1, "Name is required"),
+  name: words(80, "Name").min(1, "Name is required"),
   species: z.enum(["Dog", "Cat", "Other"]),
-  breed: optionalText(80),
-  owner_name: text(120).min(1, "Owner name is required"),
-  owner_phone: optionalText(30),
-  food_brand: optionalText(120),
-  medication: optionalText(120),
+  breed: optional(words(80, "Breed")),
+  owner_name: personName(120, "Owner name"),
+  owner_phone: optional(phone),
+  food_brand: optional(words(120, "Food brand")),
+  medication: optional(words(120, "Medication")),
 });
 
 export type PetInput = z.infer<typeof PetInputSchema>;

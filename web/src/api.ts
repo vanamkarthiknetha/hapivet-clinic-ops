@@ -1,6 +1,20 @@
 import type { AgentRun, Followup, Pet, PetInput, Settings } from "./types";
 
-/** fetch wrapper: JSON in/out, and readable errors (including the first validation issue). */
+type Issue = { path: (string | number)[]; message: string };
+
+/** A failed request, with its HTTP status. `fieldErrors` maps a field name to the server's first validation message for it. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly fieldErrors: Record<string, string>;
+
+  constructor(message: string, status: number, fieldErrors: Record<string, string> = {}) {
+    super(message);
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+/** fetch wrapper: JSON in/out, and readable errors (per field for validation failures). */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api${path}`, {
     ...init,
@@ -8,7 +22,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.issues?.[0]?.message ?? body.error ?? `Request failed (HTTP ${response.status})`);
+    const issues: Issue[] = body.issues ?? [];
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of issues) fieldErrors[String(issue.path[0])] ??= issue.message;
+    throw new ApiError(issues[0]?.message ?? body.error ?? `Request failed (HTTP ${response.status})`, response.status, fieldErrors);
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }

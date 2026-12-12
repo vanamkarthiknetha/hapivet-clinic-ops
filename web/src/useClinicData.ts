@@ -1,5 +1,5 @@
 import { api } from "./api";
-import { useClinicEvents, useLoader } from "./hooks";
+import { useClinicEvents, useLoader, useOnReconnect } from "./hooks";
 import type { Settings } from "./types";
 
 /**
@@ -17,6 +17,11 @@ export function useClinicData() {
     const drafted = event.type === "agent.step" && event.step.kind === "tool_result" && event.step.tool === "create_followup_draft";
     // pets.changed: a deleted pet takes its messages with it, and renames must show too.
     if (drafted || event.type === "agent.finished" || event.type === "pets.changed") void followups.reload();
+  });
+
+  useOnReconnect(() => {
+    void pets.reload();
+    void followups.reload();
   });
 
   return { pets, followups, settings };

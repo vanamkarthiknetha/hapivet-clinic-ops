@@ -30,7 +30,7 @@ const EnvSchema = z.object({
   // A medication with at least this many openFDA adverse-event reports raises an alert.
   ALERT_THRESHOLD: z.coerce.number().default(30000),
   // When true, the agent subscribes to scan results and investigates alerts automatically.
-  AUTO_AGENT_ON_ALERT: z.preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false")).transform((v) => v === "true"),
+  AUTO_AGENT_ON_ALERT: z.preprocess(emptyToUndefined, z.enum(["true", "false"]).default("true")).transform((v) => v === "true"),
 });
 
 export const config = EnvSchema.parse(process.env);

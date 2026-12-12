@@ -20,7 +20,7 @@ cp .env.example .env            # add one LLM key: GEMINI_API_KEY (free tier), O
 docker compose up --build
 ```
 
-Open **http://localhost:5173**. The database is created and seeded automatically.
+Open **http://localhost:5173**. The database is created and seeded automatically with 32 demo patients ([server/src/db/demoPets.ts](server/src/db/demoPets.ts)).
 
 - Live code sync while developing: `docker compose up --build --watch`
 - Reset all data: `docker compose down -v`
@@ -42,17 +42,22 @@ cd web && npm install && npm run dev             # UI on :5173
 
 ## Demo script
 
-The dashboard is written for clinic staff: a "How this dashboard works" strip, summary cards (patients, medication alerts, messages to review, last safety check), and plain-language status everywhere.
+The dashboard is built around one job for clinic staff: **review the messages the app drafts**. Everything else runs by itself:
 
-1. **CRUD**: add, edit and delete a pet under *Patients*. Each pet's *Safety status* (No alert / Review medication / Not checked yet / No FDA data) explains itself on hover.
-2. **Cron + pub/sub**: click **Check now** in *Medication safety check* (or wait for the 10-minute cron). The progress bar and activity feed update live as the worker checks each pet's medication against openFDA. Pets at or above `ALERT_THRESHOLD` reports are flagged, and the summary cards and *Safety status* column update.
-3. **Agent**: click **Check recalls & safety now** in *AI safety assistant*. Each step appears in plain words ("Reading the latest recalls on fda.gov", "Drafting a message to Max's owner"). Tick **Show technical details** to see each tool call with its type:
+> automatic safety check (every 10 min) → a patient is flagged for the first time → the AI assistant investigates on its own → a draft message appears in **Messages to review** → staff approve or dismiss it.
+
+The **sidebar** shows the selected patient (alerts, owner, other pets) and a clinic overview. The **patient strip** labels each fact and carries the medication alert. The status line at the top right says the app is monitoring, or what it is busy with. There are three tabs: *Messages to review*, *Patients* and *Activity*.
+
+1. **CRUD** (*Patients* tab): add or edit a patient in the popup form, or delete one. The server validates every field (zod) and the form shows each message next to its field, e.g. letters in a phone number. Search, filter (*Needs review*, *On medication*) and page through the list, 10 per page. Click a row to open it in the sidebar.
+2. **Cron + queue + pub/sub** (*Activity* tab, *Automatic safety checks*): watch a scheduled check or press **Check now**. The progress bar and plain-English feed update live from the worker. Pets at or above `ALERT_THRESHOLD` reports are flagged everywhere at once.
+3. **Agent, triggered by pub/sub**: add a patient on `carprofen` and press **Check now**. The check flags it as *new*, and the agent starts by itself (*Activity* tab, *AI assistant*) and drafts a message. **Investigate now** runs it by hand. Tick **Show technical details** to see each tool call with its type:
    - `SCRAPER`: `scrape_fda_recalls` reads fda.gov's recall table (it currently includes *OC Raw* freeze-dried chicken hearts).
    - `MCP`: `find_pets` / `list_pets` look up our patients through the clinic MCP server.
    - `API`: `openfda_adverse_events` queries openFDA.
-   - `MCP`: `create_followup_draft` saves drafts. Rocky and Max eat OC Raw.
-4. **Human in the loop**: approve or dismiss the drafts under *Messages to review*.
-5. Optional: set `AUTO_AGENT_ON_ALERT=true`. The agent then subscribes to scan results and starts an investigation by itself when a scan finishes with alerts.
+   - `MCP`: `create_followup_draft` saves drafts.
+4. **Human in the loop** (*Messages to review* tab): each draft shows the AI's reason, the **patient record on file** (so a wrong claim stands out), and the message. Approve or dismiss it; decided ones move to *Reviewed*.
+
+Only *new* flags start the agent: the same pets stay flagged scan after scan, and re-investigating them every 10 minutes would waste LLM calls. Set `AUTO_AGENT_ON_ALERT=false` to only run it by hand.
 
 ## Architecture
 
@@ -93,9 +98,9 @@ flowchart LR
 | `DATABASE_URL` | Docker Postgres | Any Postgres, e.g. Neon (`?sslmode=require`) |
 | `REDIS_URL` | Docker Redis | Any Redis, e.g. Upstash (`rediss://`) |
 | `SCAN_CRON` | `*/10 * * * *` | How often the scan is queued (stays within openFDA's keyless quota) |
-| `OPENFDA_API_KEY` | (none) | Optional free key; raises openFDA's limit from 1,000 to 120,000 requests/day |
+| `OPENFDA_API_KEY` | (none) | Optional free key; raises openFDA's limit from 1,000 to 120,000 requests/day. The scan asks once per (ingredient, species), so 32 demo pets cost 5 requests per scan |
 | `ALERT_THRESHOLD` | `30000` | openFDA report count that raises an alert |
-| `AUTO_AGENT_ON_ALERT` | `false` | Start the agent automatically after a scan with alerts |
+| `AUTO_AGENT_ON_ALERT` | `true` | Start the agent automatically when a scan flags patients that weren't flagged before |
 
 ## API
 
