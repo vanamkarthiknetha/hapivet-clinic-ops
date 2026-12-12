@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useClinicEvents } from "../hooks";
-import type { AgentRun, AgentStep } from "../types";
+import { describeStep, plainText } from "../presentation";
+import type { AgentRun, Pet } from "../types";
+import { AgentTrace } from "./AgentTrace";
 
 type RunView = Pick<AgentRun, "id" | "status" | "steps" | "summary">;
 const newRun = (id: number): RunView => ({ id, status: "running", steps: [], summary: null });
 
-/** Task 2 - the agent. Shows the orchestrator's trace live as it calls tools. */
-export function AgentPanel() {
+/** The AI assistant (the agent). Shows live, in plain words, what it is doing and what it found. */
+export function AssistantPanel({ pets }: { pets: Pet[] }) {
   const [goal, setGoal] = useState("");
   const [run, setRun] = useState<RunView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showTechnical, setShowTechnical] = useState(false);
 
   useEffect(() => {
     api.defaultGoal().then(({ goal }) => setGoal(goal), () => {});
@@ -24,7 +27,7 @@ export function AgentPanel() {
   // Functional updates: several events can arrive between renders, none may be lost.
   useClinicEvents((event) => {
     if (event.type === "agent.started") {
-      // Also follows runs started by the scan-alert subscriber, unless one is already on screen.
+      // Also follows runs started automatically after a safety alert, unless one is already on screen.
       setRun((current) => (current?.status === "running" ? current : newRun(event.runId)));
     }
     if (event.type === "agent.step") {
@@ -55,62 +58,54 @@ export function AgentPanel() {
     }
   };
 
+  const petName = (id: number) => pets.find((pet) => pet.id === id)?.name;
+  const activity = run?.steps.flatMap((step) => describeStep(step, petName) ?? []) ?? [];
+  const running = run?.status === "running";
+
   return (
     <section className="card">
       <header className="card-header">
-        <h2>Recall & safety agent</h2>
-        <button onClick={start} disabled={run?.status === "running"}>
-          {run?.status === "running" ? "Running..." : "Run agent"}
-        </button>
+        <div>
+          <h2>AI safety assistant</h2>
+          <p className="muted">
+            Reads the latest FDA recalls, finds which of your patients are affected, checks their medications, and drafts
+            messages to owners for you to review.
+          </p>
+        </div>
+        <button onClick={start} disabled={running}>{running ? "Working..." : "Check recalls & safety now"}</button>
       </header>
-      <textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} />
+      <details className="goal">
+        <summary>Change what the assistant is asked to do</summary>
+        <textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={4} />
+      </details>
       {error && <p className="error">{error}</p>}
 
+      {!run && <p className="empty">Press the button to run a check. You can watch each step here as it happens.</p>}
       {run && (
         <>
-          <p className="muted">
-            Run #{run.id} - <span className={`status ${run.status}`}>{run.status}</span>
-          </p>
-          <ol className="trace">
-            {run.steps.map((step, index) => (
-              <StepItem key={index} step={step} />
+          <ol className="activity">
+            {activity.map((line, index) => (
+              <li key={index} className={line.tone ?? (running && index === activity.length - 1 ? "current" : "done")}>
+                {line.text}
+              </li>
             ))}
+            {running && activity.length === 0 && <li className="current">Getting started...</li>}
           </ol>
-          {run.summary && run.status !== "running" && (
-            <div className={`summary ${run.status}`}>
-              <strong>{run.status === "completed" ? "Summary" : "Error"}</strong>
-              <p>{run.summary}</p>
+
+          {run.summary && !running && (
+            <div className={`result ${run.status}`}>
+              <strong>{run.status === "completed" ? "What the assistant found" : "The assistant stopped with an error"}</strong>
+              <p>{plainText(run.summary)}</p>
             </div>
           )}
+
+          <label className="toggle">
+            <input type="checkbox" checked={showTechnical} onChange={(e) => setShowTechnical(e.target.checked)} />
+            Show technical details (tools, inputs and raw results)
+          </label>
+          {showTechnical && <AgentTrace steps={run.steps} />}
         </>
       )}
     </section>
   );
-}
-
-function StepItem({ step }: { step: AgentStep }) {
-  switch (step.kind) {
-    case "info":
-      return <li className="muted">{step.text}</li>;
-    case "message":
-      return <li className="message">{step.text}</li>;
-    case "tool_call":
-      return (
-        <li>
-          <span className={`badge ${step.source}`}>{step.source}</span> <code>{step.tool}</code>{" "}
-          <code className="muted">{JSON.stringify(step.input)}</code>
-        </li>
-      );
-    case "tool_result":
-      return (
-        <li>
-          <details>
-            <summary className="muted">result of {step.tool}</summary>
-            <pre>{step.output}</pre>
-          </details>
-        </li>
-      );
-    case "tool_error":
-      return <li className="error">{step.tool} failed: {step.error}</li>;
-  }
 }

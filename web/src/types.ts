@@ -21,6 +21,7 @@ export type Pet = PetInput & {
 
 export type Followup = {
   id: number;
+  pet_id: number;
   pet_name: string;
   owner_name: string;
   reason: string;
@@ -28,6 +29,9 @@ export type Followup = {
   status: "pending" | "approved" | "dismissed";
   created_at: string;
 };
+
+/** What the server tells the UI so it can explain itself (GET /api/settings). */
+export type Settings = { alertThreshold: number; scanSchedule: string; autoInvestigate: boolean };
 
 export type AgentStep =
   | { kind: "info" | "message"; text: string }

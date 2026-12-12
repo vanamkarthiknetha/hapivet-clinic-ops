@@ -16,8 +16,8 @@ const TEXT_FIELDS: { key: Exclude<keyof PetInput, "species">; label: string; req
   { key: "breed", label: "Breed" },
   { key: "owner_name", label: "Owner", required: true },
   { key: "owner_phone", label: "Owner phone" },
-  { key: "food_brand", label: "Food brand" },
-  { key: "medication", label: "Medication (active ingredient)" },
+  { key: "food_brand", label: "Food brand (matched against recalls)" },
+  { key: "medication", label: "Medication (active ingredient, e.g. carprofen)" },
 ];
 
 type Props = { initial?: PetInput; onSave: (pet: PetInput) => Promise<void>; onCancel: () => void };

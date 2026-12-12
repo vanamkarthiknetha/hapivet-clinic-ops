@@ -1,4 +1,4 @@
-import type { AgentRun, Followup, Pet, PetInput } from "./types";
+import type { AgentRun, Followup, Pet, PetInput, Settings } from "./types";
 
 /** fetch wrapper: JSON in/out, and readable errors (including the first validation issue). */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -16,6 +16,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const api = {
+  settings: () => request<Settings>("/settings"),
+
   listPets: () => request<Pet[]>("/pets"),
   createPet: (pet: PetInput) => request<Pet>("/pets", send("POST", pet)),
   updatePet: (id: number, pet: PetInput) => request<Pet>(`/pets/${id}`, send("PUT", pet)),

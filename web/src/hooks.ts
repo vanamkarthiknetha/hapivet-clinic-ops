@@ -37,6 +37,16 @@ export function useClinicEvents(onEvent: Listener): void {
   }, []);
 }
 
+/** The current time, refreshed every `intervalMs`, so "3 min ago" labels stay true. */
+export function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+  return now;
+}
+
 // ---- Data loading ----
 
 /** Loads data on mount; `reload` fetches again. `load` must be a stable function. */

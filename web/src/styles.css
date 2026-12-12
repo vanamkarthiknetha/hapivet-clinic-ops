@@ -5,8 +5,12 @@
   --muted: #6b7a75;
   --border: #e2e8e5;
   --primary: #0f766e;
-  --danger: #b42318;
+  --ok: #047857;
+  --ok-bg: #ecfdf5;
+  --warn: #b45309;
   --warn-bg: #fff4e5;
+  --danger: #b42318;
+  --danger-bg: #fef2f2;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -14,22 +18,56 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1, h2 { margin: 0; }
+h1, h2, h3 { margin: 0; }
 h2 { font-size: 1.05rem; }
+h3 { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 14px; }
+p { margin: 4px 0; }
 
 .app-header { padding: 20px 28px; background: var(--primary); color: #fff; }
-.app-header p { margin: 4px 0 0; opacity: 0.85; font-size: 0.9rem; }
+.app-header p { margin: 4px 0 0; opacity: 0.9; font-size: 0.95rem; max-width: 760px; }
 
-.layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; padding: 20px 28px; }
+main { padding: 20px 28px; display: flex; flex-direction: column; gap: 20px; }
+.layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
 .column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
 
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
-.card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 10px; }
+.card-header button { flex-shrink: 0; }
 
 .muted { color: var(--muted); font-size: 0.85rem; }
 .error { color: var(--danger); }
+.empty { color: var(--muted); background: var(--bg); border-radius: 8px; padding: 14px; text-align: center; font-size: 0.9rem; }
+.legend { margin-top: 10px; }
+.status-line { font-weight: 500; }
 
+/* ---- How it works ---- */
+.how-it-works { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; }
+.how-it-works summary { cursor: pointer; font-weight: 600; }
+.how-it-works ol { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.how-it-works li { display: flex; gap: 10px; }
+.how-it-works p { color: var(--muted); font-size: 0.88rem; }
+.step-number {
+  flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary); color: #fff; font-weight: 700; font-size: 0.85rem;
+}
+
+/* ---- Summary cards ---- */
+.summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.stat { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+.stat.ok { border-left-color: var(--ok); }
+.stat.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+.stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.stat-value { font-size: 1.6rem; }
+.stat-note { font-size: 0.8rem; color: var(--muted); }
+
+/* ---- Pills (status labels) ---- */
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: var(--bg); color: var(--muted); }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.error { background: var(--danger-bg); color: var(--danger); }
+
+/* ---- Controls ---- */
 button {
   background: var(--primary); color: #fff; border: 0; border-radius: 6px;
   padding: 7px 14px; font: inherit; font-size: 0.9rem; cursor: pointer;
@@ -38,44 +76,56 @@ button:disabled { opacity: 0.6; cursor: default; }
 button.secondary { background: #e7eeeb; color: var(--text); }
 button.link { background: none; color: var(--primary); padding: 2px 6px; }
 button.link.danger { color: var(--danger); }
+input, select, textarea { font: inherit; font-size: 0.9rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+textarea { width: 100%; resize: vertical; margin-top: 6px; }
+.form-actions { display: flex; gap: 8px; grid-column: 1 / -1; margin-top: 8px; }
+details > summary { cursor: pointer; }
+.goal summary, .history summary { color: var(--muted); font-size: 0.85rem; }
+.toggle { display: flex; align-items: center; gap: 6px; margin-top: 14px; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
 
+/* ---- Patients ---- */
 table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+td[title] { cursor: help; }
 td.actions { white-space: nowrap; text-align: right; }
-
 .pet-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; padding: 12px; margin-bottom: 12px; background: var(--bg); border-radius: 8px; }
 .pet-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
-input, select, textarea { font: inherit; font-size: 0.9rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
-textarea { width: 100%; resize: vertical; }
-.form-actions { display: flex; gap: 8px; grid-column: 1 / -1; }
 
+/* ---- Messages to review ---- */
+.messages, .feed, .activity, .trace, .history ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+.messages { gap: 12px; }
+.messages li { border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: 8px; padding: 12px 14px; }
+.messages .why { color: var(--muted); }
+blockquote { margin: 8px 0; padding: 8px 12px; background: var(--bg); border-radius: 6px; white-space: pre-wrap; }
+.history { margin-top: 14px; }
+
+/* ---- Safety check activity ---- */
 .progress { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 8px 0; }
 .progress-bar { height: 100%; background: var(--primary); transition: width 0.4s; }
-
-.feed, .trace, .followups { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
-.feed { max-height: 320px; overflow-y: auto; }
+.feed { max-height: 300px; overflow-y: auto; }
+.feed li { padding: 3px 6px; border-radius: 4px; }
 .feed time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
-.feed .alert { background: var(--warn-bg); border-radius: 4px; padding: 2px 4px; }
+.feed .warn { background: var(--warn-bg); }
+.feed .error { background: var(--danger-bg); }
+.feed .muted { font-size: inherit; }
+
+/* ---- Assistant ---- */
+.activity li { padding-left: 24px; position: relative; }
+.activity li::before { position: absolute; left: 4px; }
+.activity .done::before { content: "✓"; color: var(--ok); }
+.activity .current::before { content: "…"; color: var(--warn); font-weight: 700; }
+.activity .current { font-weight: 600; }
+.activity .error::before { content: "!"; font-weight: 700; }
+.result { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--ok-bg); white-space: pre-wrap; font-size: 0.9rem; }
+.result.failed { background: var(--danger-bg); }
+
+/* ---- Technical trace (developer view) ---- */
+.trace { border-top: 1px dashed var(--border); padding-top: 8px; font-size: 0.82rem; }
 .trace .message { white-space: pre-wrap; }
 .trace pre { white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; font-size: 0.78rem; }
 code { font-size: 0.8rem; word-break: break-word; }
-
 .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; }
 .badge.scraper { background: #e0f2fe; color: #075985; }
 .badge.api { background: #fef3c7; color: #92400e; }
 .badge.mcp { background: #ede9fe; color: #5b21b6; }
-
-.status { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
-.status.running, .status.pending { color: #b45309; }
-.status.completed, .status.approved { color: var(--primary); }
-.status.failed, .status.dismissed { color: var(--muted); }
-
-.summary { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #ecfdf5; white-space: pre-wrap; }
-.summary.failed { background: #fef2f2; }
-.summary p { margin: 4px 0 0; }
-
-.followups li { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-.followups li.dismissed { opacity: 0.55; }
-.followups p { margin: 4px 0; }
-blockquote { margin: 6px 0 8px; padding: 6px 10px; border-left: 3px solid var(--primary); background: var(--bg); }

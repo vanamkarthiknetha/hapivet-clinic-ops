@@ -32,7 +32,7 @@ Rules:
 - Draft a follow-up only when a patient is plausibly affected - they eat a recalled food brand, or take a medication with notable adverse-event signals. Put the evidence in the reason.
 - Follow-ups are drafts that a vet reviews. Never diagnose, never suggest doses, and never tell an owner to stop a medication; suggest a call or a check-up instead.
 - Write follow-up messages to the owner: short, calm and clear.
-- Finish with a brief summary: what you checked, which pets are affected and why, and which follow-ups you drafted.`;
+- Finish with a brief summary for clinic staff: what you checked, which pets are affected and why, and which follow-ups you drafted. Use plain sentences and simple "- " bullet points, no headings or other markdown.`;
 
 /**
  * Creates a run and starts it in the background; progress arrives as agent.* events.

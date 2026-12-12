@@ -42,14 +42,16 @@ cd web && npm install && npm run dev             # UI on :5173
 
 ## Demo script
 
-1. **CRUD**: add, edit and delete a pet in *Patients*.
-2. **Cron + pub/sub**: click **Run scan now** (or wait for the 10-minute cron). The feed and progress bar update live as the worker checks each pet's medication against openFDA. Pets above `ALERT_THRESHOLD` raise alerts, and the *FDA reports* column fills in.
-3. **Agent**: click **Run agent**. The trace shows each tool call with its type:
+The dashboard is written for clinic staff: a "How this dashboard works" strip, summary cards (patients, medication alerts, messages to review, last safety check), and plain-language status everywhere.
+
+1. **CRUD**: add, edit and delete a pet under *Patients*. Each pet's *Safety status* (No alert / Review medication / Not checked yet / No FDA data) explains itself on hover.
+2. **Cron + pub/sub**: click **Check now** in *Medication safety check* (or wait for the 10-minute cron). The progress bar and activity feed update live as the worker checks each pet's medication against openFDA. Pets at or above `ALERT_THRESHOLD` reports are flagged, and the summary cards and *Safety status* column update.
+3. **Agent**: click **Check recalls & safety now** in *AI safety assistant*. Each step appears in plain words ("Reading the latest recalls on fda.gov", "Drafting a message to Max's owner"). Tick **Show technical details** to see each tool call with its type:
    - `SCRAPER`: `scrape_fda_recalls` reads fda.gov's recall table (it currently includes *OC Raw* freeze-dried chicken hearts).
    - `MCP`: `find_pets` / `list_pets` look up our patients through the clinic MCP server.
    - `API`: `openfda_adverse_events` queries openFDA.
    - `MCP`: `create_followup_draft` saves drafts. Rocky and Max eat OC Raw.
-4. **Human in the loop**: approve or dismiss the drafts under *Follow-ups for vet review*.
+4. **Human in the loop**: approve or dismiss the drafts under *Messages to review*.
 5. Optional: set `AUTO_AGENT_ON_ALERT=true`. The agent then subscribes to scan results and starts an investigation by itself when a scan finishes with alerts.
 
 ## Architecture
@@ -60,7 +62,7 @@ flowchart LR
   API -- SSE live events --> UI
   API --> PG[(Postgres)]
   CRON((cron schedule)) --> Q[[BullMQ queue - Redis]]
-  API -- Run scan now --> Q
+  API -- Check now --> Q
   Q --> W[Worker - safety scan]
   W --> FDA1[openFDA API]
   W --> PG
@@ -105,6 +107,7 @@ flowchart LR
 | POST | `/api/jobs/scan` | queue a scan now |
 | POST | `/api/agent/runs` · GET `/api/agent/runs[/:id]` | start a run / list runs / get a run with its trace |
 | GET | `/api/events` | Server-Sent Events stream of every `ClinicEvent` |
+| GET | `/api/settings` | alert level, scan schedule and auto-investigate flag, so the UI can explain itself |
 
 ## Tests
 

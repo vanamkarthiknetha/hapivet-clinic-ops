@@ -10,6 +10,7 @@ import { eventRoutes } from "./events/eventRoutes";
 import { followupRoutes } from "./followups/followupRoutes";
 import { jobRoutes } from "./jobs/jobRoutes";
 import { petRoutes } from "./pets/petRoutes";
+import { settingsRoutes } from "./settings/settingsRoutes";
 
 // forceCloseConnections: open SSE streams would otherwise block shutdown/restarts.
 const app = Fastify({ logger: true, forceCloseConnections: true });
@@ -26,6 +27,7 @@ await app.register(petRoutes);
 await app.register(followupRoutes);
 await app.register(jobRoutes);
 await app.register(agentRoutes);
+await app.register(settingsRoutes);
 await app.register(eventRoutes);
 
 if (config.AUTO_AGENT_ON_ALERT) {

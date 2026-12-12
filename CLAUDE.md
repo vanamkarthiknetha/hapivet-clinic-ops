@@ -19,7 +19,9 @@ server/src/
   agent/                      orchestrator.ts (the loop), tools/ (AgentTool adapters), agentRunRepository.ts
   agent/llm/                  LlmSession interface + adapters (anthropic, openai-compatible = OpenAI & Gemini)
   mcp/clinicMcpServer.ts      MCP server (stdio) exposing clinic DB tools
-web/src/                      React + Vite; api.ts (fetch), hooks.ts (shared SSE + loader), components/
+  settings/                   GET /api/settings: alert level + schedule, so the UI can explain itself
+web/src/                      React + Vite; api.ts (fetch), hooks.ts (shared SSE + loader), useClinicData.ts (shared data),
+                              presentation.ts (all user-facing wording), components/ (one panel per file)
 ```
 
 ## Commands
